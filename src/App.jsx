@@ -625,15 +625,10 @@ function App() {
             </div>
 
             {/* Section Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
-              <div>
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-[#111111] tracking-tight">
-                  Featured Systems & Architectures
-                </h2>
-              </div>
-              <p className="text-sm md:text-base text-[#666666] max-w-md">
-                Production-grade applications spanning real-time WebSockets, Web3 smart contracts, enterprise POS, and deep learning inference.
-              </p>
+            <div className="mb-6">
+              <h2 className="font-display font-bold text-3xl md:text-4xl text-[#111111] tracking-tight">
+                Featured Systems & Architectures
+              </h2>
             </div>
 
             {/* Bento Grid */}
@@ -792,7 +787,7 @@ function App() {
                 {/* Card 3: TradeLENS AI Inference Platform */}
                 <motion.div
                   variants={staggerItem}
-                  className="border border-[#D6D4CD] rounded-3xl bg-[#F2F0E9] p-6 sm:p-8 shadow-kiln flex flex-col justify-between hover:shadow-lg transition-all duration-300"
+                  className="border border-[#D6D4CD] rounded-3xl bg-white p-6 sm:p-8 shadow-kiln flex flex-col justify-between hover:shadow-lg transition-all duration-300"
                 >
                   <div className="space-y-5">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -926,14 +921,11 @@ function App() {
             </div>
 
             <div className="max-w-2xl mb-6">
-              <h2 className="font-display font-bold text-3xl md:text-4xl text-[#111111] tracking-tight mb-4">
+              <h2 className="font-display font-bold text-3xl md:text-4xl text-[#111111] tracking-tight">
                 Disciplines bridging{" "}
                 <span className="italic font-medium text-[#015870]">systems logic</span>{" "}
                 and production engineering.
               </h2>
-              <p className="text-sm md:text-base text-[#666666]">
-                Hands-on expertise across voice AI and automation, backend architectures, and neural network pipelines.
-              </p>
             </div>
 
             <motion.div
@@ -1059,7 +1051,7 @@ function App() {
               viewport={{ once: true, amount: 0.2 }}
               variants={fadeUpVariant}
               custom={0}
-              className="border border-[#D6D4CD] rounded-3xl bg-[#F2F0E9] p-8 md:p-14 shadow-kiln"
+              className="border border-[#D6D4CD] rounded-3xl bg-white p-8 md:p-14 shadow-kiln"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 <div className="lg:col-span-5 space-y-6">
@@ -1068,25 +1060,25 @@ function App() {
                     <span className="italic font-medium text-[#015870]">production</span>.
                   </h2>
 
-                  <div className="p-5 rounded-2xl bg-white/80 border border-[#D6D4CD] shadow-sm">
+                  <div className="p-5 rounded-2xl bg-[#F7F7F5] border border-[#D6D4CD]">
                     <div className="w-full space-y-2 text-xs font-mono-code text-[#555555]">
                       <div className="flex justify-between gap-4">
-                        <span className="text-[#666666]">Location:</span>
-                        <span className="font-semibold text-[#111111]">Tacloban City, Leyte, PH</span>
+                        <span className="text-[#666666] shrink-0">Location:</span>
+                        <span className="font-semibold text-[#111111] text-right">Tacloban City, Leyte, PH</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#666666]">Degree:</span>
-                        <span className="font-semibold text-[#111111]">BSCS • UP Tacloban ’26</span>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#666666] shrink-0">Degree:</span>
+                        <span className="font-semibold text-[#111111] text-right">Computer Science • UP Tacloban</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#666666]">Certification:</span>
-                        <span className="font-semibold text-[#111111]">Google AI Professional</span>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#666666] shrink-0">Certification:</span>
+                        <span className="font-semibold text-[#111111] text-right">Google AI Professional</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Certification Badge */}
-                  <div className="p-4 rounded-2xl bg-white border border-[#D6D4CD] flex items-center gap-3">
+                  <div className="p-4 rounded-2xl bg-[#F7F7F5] border border-[#D6D4CD] flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center flex-shrink-0">
                       <Award className="w-5 h-5 text-amber-700" />
                     </div>
@@ -1244,7 +1236,7 @@ function App() {
             </div>
 
             <div className="font-mono-code text-[11px] text-[#666666] flex items-center gap-4">
-              <span>BS Computer Science, UP Tacloban</span>
+              <span>Computer Science, UP Tacloban</span>
               <span>•</span>
               <span>Built with React 19 & Tailwind CSS</span>
               <span>•</span>
