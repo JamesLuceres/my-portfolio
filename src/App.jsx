@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { 
   ArrowUpRight, 
   CheckCircle2, 
@@ -7,11 +7,10 @@ import {
   Check, 
   X, 
   Layers, 
-  Cpu, 
+  AudioLines,
   Layout, 
   Mail, 
   ArrowRight,
-  ExternalLink,
   Award,
   GraduationCap,
   Sparkles,
@@ -156,6 +155,18 @@ const PROJECTS = [
 const COMPETENCIES = [
   {
     num: "01",
+    icon: <AudioLines className="w-5 h-5 text-[#015870]" />,
+    title: "Voice AI, Automation & Prompt Engineering",
+    desc: "Building voice AI agents and the automations around them, from the first prompt draft to live customer conversations.",
+    capabilities: [
+      "Voice AI agents designed for natural, real-time phone conversations",
+      "System prompt engineering: call flows, tone, and clear handoffs to human agents",
+      "Workflow automations connecting agents to tools, knowledge bases & APIs",
+      "Testing and refining prompts against real conversation scenarios"
+    ]
+  },
+  {
+    num: "02",
     icon: <Layers className="w-5 h-5 text-[#015870]" />,
     title: "Full-Stack Web & Microservices",
     desc: "Architecting end-to-end applications with decoupled REST APIs, relational databases, and modern reactive frontends.",
@@ -164,18 +175,6 @@ const COMPETENCIES = [
       "Vue 3, Quasar Framework & React single-page applications",
       "PostgreSQL & SQLite schema design, indexing & normalization",
       "Node.js, Express & asynchronous REST microservices"
-    ]
-  },
-  {
-    num: "02",
-    icon: <Cpu className="w-5 h-5 text-[#015870]" />,
-    title: "Web3, Smart Contracts & Sockets",
-    desc: "Developing decentralized smart contracts on Bitcoin Cash and low-latency real-time WebSocket communication engines.",
-    capabilities: [
-      "CashScript smart contracts for token-gating & micro-payments",
-      "Django Channels & ASGI real-time WebSocket pipelines",
-      "High-concurrency chat & event-driven architecture",
-      "Decentralized wallet workflows & satoshi transaction verification"
     ]
   },
   {
@@ -220,8 +219,9 @@ const staggerItem = {
   }
 };
 
-function ParallaxPreview({ src, alt, className, badgeText, overlayText, onClick }) {
+function ParallaxPreview({ src, alt, className, badgeText, overlayText, onClick, label }) {
   const ref = useRef(null);
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"]
@@ -229,15 +229,17 @@ function ParallaxPreview({ src, alt, className, badgeText, overlayText, onClick 
   const y = useTransform(scrollYProgress, [0, 1], ["-3%", "3%"]);
 
   return (
-    <div
+    <button
+      type="button"
       ref={ref}
       onClick={onClick}
-      className="relative group rounded-2xl overflow-hidden border border-[#D6D4CD] bg-[#F7F7F5] cursor-pointer"
+      aria-label={label}
+      className="relative group block w-full text-left rounded-2xl overflow-hidden border border-[#D6D4CD] bg-[#F7F7F5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#015870] focus-visible:ring-offset-2"
     >
       <motion.img
         src={src}
         alt={alt}
-        style={{ y }}
+        style={reduceMotion ? undefined : { y }}
         className={className}
       />
       {badgeText && (
@@ -246,13 +248,13 @@ function ParallaxPreview({ src, alt, className, badgeText, overlayText, onClick 
         </span>
       )}
       {overlayText && (
-        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10">
+        <span className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center z-10">
           <span className="px-4 py-2 rounded-full bg-white text-[#111111] text-xs font-semibold shadow-lg">
             {overlayText}
           </span>
-        </div>
+        </span>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -261,9 +263,6 @@ function App() {
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-  const [typedRole, setTypedRole] = useState("");
-
-  const fullRoleString = '"Associate Solutions Engineer @ BrainCX AI (Oct 2026 – Present)"';
 
   // Spring-physics top scroll progress bar
   const { scrollYProgress } = useScroll();
@@ -273,20 +272,46 @@ function App() {
     restDelta: 0.001
   });
 
+  const dialogRef = useRef(null);
+  const closeBtnRef = useRef(null);
+
   useEffect(() => {
     setActiveGalleryIdx(0);
   }, [activeProject]);
 
-  // Terminal typewriter animation on mount
+  // Dialog behavior: move focus in, keep Tab inside, lock page scroll, restore focus on close
+  const isModalOpen = Boolean(activeProject);
   useEffect(() => {
-    let idx = 0;
-    const interval = setInterval(() => {
-      idx += 1;
-      setTypedRole(fullRoleString.slice(0, idx));
-      if (idx >= fullRoleString.length) clearInterval(interval);
-    }, 24);
-    return () => clearInterval(interval);
-  }, []);
+    if (!isModalOpen) return;
+    const previouslyFocused = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+
+    const trapTab = (e) => {
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusable = dialogRef.current.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", trapTab);
+
+    return () => {
+      window.removeEventListener("keydown", trapTab);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus?.();
+    };
+  }, [isModalOpen]);
 
   // Active section scroll spy
   useEffect(() => {
@@ -324,6 +349,7 @@ function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#F0EFEB] text-[#111111] font-sans selection:bg-[#015870] selection:text-white bg-grid-blueprint">
       {/* Top Spring-Smoothed Scroll Indicator */}
       <motion.div 
@@ -335,89 +361,109 @@ function App() {
       <div className="max-w-6xl mx-auto bg-[#F7F7F5] border-x border-b border-[#D6D4CD] shadow-sm min-h-screen flex flex-col mb-8">
 
         {/* Top Header */}
-        <header className="sticky top-0 z-40 backdrop-blur-md bg-[#F7F7F5]/90 border-b border-[#D6D4CD] transition-all">
-          <div className="px-6 sm:px-10 h-20 flex items-center justify-between">
-            <a href="#" className="flex items-center gap-3 group">
+        <header className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-[#F7F7F5]/55 border-b border-[#D6D4CD]/70 transition-all">
+          {/* Nav row after the reference: logo left, links centred, dark pill right */}
+          <div className="px-6 sm:px-10 h-20 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
+            <a href="#" className="flex items-center gap-3 group justify-self-start">
               <img
                 src={profileImg}
                 alt="Vall James Luceres"
                 className="w-10 h-10 rounded-full object-cover object-top border border-[#D6D4CD] group-hover:border-[#015870] transition-colors shadow-sm"
               />
               <div className="flex flex-col">
-                <span className="font-display font-bold text-sm text-[#111111] tracking-tight">
+                <span className="font-display font-bold text-sm text-[#111111] tracking-tight whitespace-nowrap">
                   Vall James Luceres
                 </span>
                 <span className="text-[11px] text-[#666666] font-mono-code">
-                  Associate Solutions Engineer @ BrainCX AI
+                  Full-Stack AI Engineer
                 </span>
               </div>
             </a>
 
-            {/* Navigation items & Employment Status */}
-            <div className="flex items-center gap-6">
-              <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-[#EEEEEE] border border-[#D6D4CD] text-[12px] font-mono-code text-[#444444]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Associate Solutions Engineer @ BrainCX AI</span>
-              </div>
-
-              <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#555555]">
+            {/* Centred section links */}
+            <nav aria-label="Main" className="hidden md:flex items-center gap-7 lg:gap-10 text-sm font-medium">
+              {[
+                { id: "work", label: "Work" },
+                { id: "competencies", label: "Disciplines" },
+                { id: "about", label: "About" }
+              ].map((link) => (
                 <a
-                  href="#work"
-                  className={`transition-colors relative py-1 ${
-                    activeSection === "work" ? "text-[#015870] font-semibold" : "hover:text-[#111111]"
+                  key={link.id}
+                  href={`#${link.id}`}
+                  aria-current={activeSection === link.id ? "true" : undefined}
+                  className={`relative py-1 transition-colors duration-200 ${
+                    activeSection === link.id
+                      ? "text-[#111111] font-semibold"
+                      : "text-[#444444] hover:text-[#111111]"
                   }`}
                 >
-                  Work
-                  {activeSection === "work" && (
+                  {link.label}
+                  {activeSection === link.id && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#015870] rounded-full"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                      className="absolute left-0 right-0 -bottom-1 h-[2px] bg-[#111111] rounded-full"
                     />
                   )}
                 </a>
-                <a
-                  href="#competencies"
-                  className={`transition-colors relative py-1 ${
-                    activeSection === "competencies" ? "text-[#015870] font-semibold" : "hover:text-[#111111]"
-                  }`}
-                >
-                  Disciplines
-                  {activeSection === "competencies" && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#015870] rounded-full"
-                    />
-                  )}
-                </a>
-                <a
-                  href="#about"
-                  className={`transition-colors relative py-1 ${
-                    activeSection === "about" ? "text-[#015870] font-semibold" : "hover:text-[#111111]"
-                  }`}
-                >
-                  About
-                  {activeSection === "about" && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#015870] rounded-full"
-                    />
-                  )}
-                </a>
-                <a href="https://github.com/JamesLuceres" target="_blank" rel="noopener noreferrer" className="hover:text-[#111111] transition-colors flex items-center gap-1">
-                  <span>GitHub</span>
-                  <ExternalLink className="w-3 h-3 text-[#888888]" />
-                </a>
-              </nav>
-
+              ))}
               <a
-                href="mailto:james.luceres@gmail.com"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111111] hover:bg-[#015870] text-white text-xs font-semibold tracking-wide transition-all duration-200 shadow-kiln"
+                href="https://github.com/JamesLuceres"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative py-1 text-[#444444] hover:text-[#111111] transition-colors duration-200 hidden lg:flex items-center gap-1.5"
               >
-                <span>Get in touch</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <GithubIcon className="w-3.5 h-3.5" />
+                <span>GitHub</span>
               </a>
+              <a
+                href="https://linkedin.com/in/vj-luceres"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative py-1 text-[#444444] hover:text-[#111111] transition-colors duration-200 hidden lg:flex items-center gap-1.5"
+              >
+                <LinkedinIcon className="w-3.5 h-3.5" />
+                <span>LinkedIn</span>
+              </a>
+            </nav>
+
+            {/* Dark pill */}
+            <div className="flex justify-end">
+              <motion.a
+                href="#contact"
+                whileHover={{ scale: 1.04, y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center whitespace-nowrap px-4 sm:px-6 py-2.5 rounded-full bg-[#0a0c10] hover:bg-black text-white text-[13px] sm:text-sm font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-shadow duration-200"
+              >
+                Get in touch
+              </motion.a>
             </div>
           </div>
+
+          {/* Phone navigation (desktop nav is hidden below md) */}
+          <nav
+            aria-label="Sections"
+            className="md:hidden flex items-center justify-between gap-2 px-6 border-t border-[#E0DED7] text-sm font-medium text-[#555555]"
+          >
+            {[
+              { id: "work", label: "Work" },
+              { id: "competencies", label: "Disciplines" },
+              { id: "about", label: "About" },
+              { id: "contact", label: "Contact" }
+            ].map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className={`py-3 px-1 border-b-2 transition-colors ${
+                  activeSection === link.id
+                    ? "text-[#015870] font-semibold border-[#015870]"
+                    : "border-transparent hover:text-[#111111]"
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
         </header>
 
         {/* Main Content Sections */}
@@ -437,12 +483,11 @@ function App() {
                 {/* Top Kiln-style Announcement Pill */}
                 <div className="inline-flex items-center gap-2 p-1 pr-4 rounded-full bg-[#111111] text-white text-xs mb-6 shadow-kiln mx-auto md:mx-0">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#015870] text-white font-mono-code text-[11px] font-medium tracking-wide">
-                    UP TACLOBAN '26
+                    NOW
                   </span>
                   <span className="text-neutral-300 font-medium text-[12px]">
-                    BS Computer Science Graduate
+                    Building voice AI agents & automations
                   </span>
-                  <ArrowRight className="w-3 h-3 text-neutral-400" />
                 </div>
 
                 {/* Editorial Display Heading */}
@@ -452,7 +497,7 @@ function App() {
                   and{" "}
                   <span className="italic font-medium text-[#111111]">scale</span>.
                 </h1>
-                
+
                 <p className="text-base sm:text-lg text-[#555555] leading-relaxed max-w-xl mb-8 mx-auto md:mx-0">
                   Associate Solutions Engineer at <span className="font-semibold text-[#111111]">BrainCX AI</span> and Computer Science graduate from the University of the Philippines. Experienced in building conversational AI solutions, high-concurrency real-time WebSocket engines, decentralized Web3 payment services, and resilient enterprise applications.
                 </p>
@@ -515,14 +560,6 @@ function App() {
                 className="lg:col-span-5"
               >
                 <div className="border border-[#D6D4CD] rounded-3xl bg-white p-6 shadow-kiln relative overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[#EEEEEE] pb-4 mb-5">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="font-mono-code text-[11px] font-semibold tracking-wider text-[#111111] uppercase">Associate Solutions Engineer @ BrainCX AI</span>
-                    </div>
-                    <span className="font-mono-code text-[11px] text-[#015870] font-semibold">Oct 2026 – Present</span>
-                  </div>
-
                   <div className="flex gap-4 items-center mb-6">
                     <img
                       src={profileImg}
@@ -536,85 +573,41 @@ function App() {
                       <div className="font-mono-code text-xs text-[#015870] font-semibold">
                         Associate Solutions Engineer • BrainCX AI
                       </div>
-                      <div className="text-xs text-[#666666]">
-                        Full-Stack Software Engineer • BS CS (UP Tacloban)
-                      </div>
-                      <div className="text-[11px] text-[#888888] font-mono-code">
-                        Tacloban City, Leyte, Philippines
+                      <div className="text-[11px] text-[#666666] font-mono-code">
+                        Oct 2026 – Present
                       </div>
                     </div>
                   </div>
 
                   {/* Micro Blueprint Specs Grid */}
-                  <div className="grid grid-cols-2 gap-2 text-xs font-mono-code mb-5">
+                  <div className="grid grid-cols-2 gap-2 text-xs font-mono-code">
                     <div className="p-2.5 rounded-xl bg-[#F7F7F5] border border-[#EEEEEE]">
-                      <span className="text-[10px] text-[#888888] block uppercase">Current Role</span>
-                      <span className="font-semibold text-[#111111]">Solutions Engineer</span>
+                      <span className="text-[10px] text-[#666666] block uppercase">Based in</span>
+                      <span className="font-semibold text-[#111111]">Tacloban City, PH</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[#F7F7F5] border border-[#EEEEEE]">
-                      <span className="text-[10px] text-[#888888] block uppercase">Education</span>
+                      <span className="text-[10px] text-[#666666] block uppercase">Education</span>
                       <span className="font-semibold text-[#111111]">University of the Philippines</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[#F7F7F5] border border-[#EEEEEE]">
-                      <span className="text-[10px] text-[#888888] block uppercase">Core Backend</span>
+                      <span className="text-[10px] text-[#666666] block uppercase">Core Backend</span>
                       <span className="font-semibold text-[#111111]">Python, Django, DRF</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[#F7F7F5] border border-[#EEEEEE]">
-                      <span className="text-[10px] text-[#888888] block uppercase">Core Frontend</span>
+                      <span className="text-[10px] text-[#666666] block uppercase">Core Frontend</span>
                       <span className="font-semibold text-[#111111]">Vue 3, Quasar, React</span>
-                    </div>
-                  </div>
-
-                  {/* Mini Terminal Box with Typewriter */}
-                  <div className="p-3 rounded-xl bg-[#111111] text-white font-mono-code text-[11px] space-y-1">
-                    <div className="text-emerald-400">$ developer.current_role</div>
-                    <div className="text-neutral-300 min-h-[1.25rem]">
-                      {typedRole}
-                      <span className="inline-block w-1.5 h-3.5 bg-emerald-400 ml-0.5 align-middle animate-pulse" />
                     </div>
                   </div>
                 </div>
               </motion.div>
             </div>
-
-            {/* Blueprint Proof Strip (Hairline Grid with Staggered Reveal) */}
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              variants={staggerContainer}
-              className="mt-8 md:mt-10 border border-[#D6D4CD] rounded-2xl bg-white shadow-kiln overflow-hidden"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E0DED7]">
-                <motion.div variants={staggerItem} className="p-6 flex flex-col justify-between">
-                  <span className="font-mono-code text-[11px] text-[#888888] uppercase tracking-wider mb-2">01 / Current Position</span>
-                  <div className="font-display font-bold text-sm text-[#111111]">Associate Solutions Engineer</div>
-                  <div className="text-xs text-[#666666] mt-0.5">BrainCX AI (Oct 2026 – Present)</div>
-                </motion.div>
-                <motion.div variants={staggerItem} className="p-6 flex flex-col justify-between">
-                  <span className="font-mono-code text-[11px] text-[#888888] uppercase tracking-wider mb-2">02 / Degree & Alma Mater</span>
-                  <div className="font-display font-bold text-sm text-[#111111]">B.S. Computer Science</div>
-                  <div className="text-xs text-[#666666] mt-0.5">University of the Philippines Tacloban</div>
-                </motion.div>
-                <motion.div variants={staggerItem} className="p-6 flex flex-col justify-between">
-                  <span className="font-mono-code text-[11px] text-[#888888] uppercase tracking-wider mb-2">03 / Primary Stack</span>
-                  <div className="font-display font-bold text-sm text-[#111111]">Python, Django, Vue 3, PostgreSQL</div>
-                  <div className="text-xs text-[#666666] mt-0.5">Django Channels, Quasar, REST APIs</div>
-                </motion.div>
-                <motion.div variants={staggerItem} className="p-6 flex flex-col justify-between">
-                  <span className="font-mono-code text-[11px] text-[#888888] uppercase tracking-wider mb-2">04 / Credentials</span>
-                  <div className="font-display font-bold text-sm text-[#111111]">Google AI Professional</div>
-                  <div className="text-xs text-[#666666] mt-0.5">ID: 85DII1CM1ZI0 (Aug 2026)</div>
-                </motion.div>
-              </div>
-            </motion.div>
           </section>
 
           {/* SELECTED WORK (FRAMED BENTO SECTION) */}
-          <section id="work" className="scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
+          <section id="work" className="scroll-mt-36 md:scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
             {/* Technical Header Line */}
             <div className="flex items-center justify-between border-b border-[#D6D4CD] pb-3 mb-6">
-              <div className="flex items-center gap-2 font-mono-code text-xs text-[#888888] uppercase tracking-wider">
+              <div className="flex items-center gap-2 font-mono-code text-xs text-[#666666] uppercase tracking-wider">
                 <span className="text-[#015870]">///</span>
                 <span>Section 01</span>
                 <span className="text-[#CCCCCC]">—</span>
@@ -624,7 +617,7 @@ function App() {
                 href="https://github.com/JamesLuceres" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="font-mono-code text-[11px] text-[#015870] font-medium bg-[#EEEEEE] hover:bg-[#E0DED7] px-3 py-1 rounded-full transition-colors flex items-center gap-1.5"
+                className="hidden sm:flex font-mono-code text-[11px] text-[#015870] font-medium bg-[#EEEEEE] hover:bg-[#E0DED7] px-3 py-1 rounded-full transition-colors items-center gap-1.5"
               >
                 <GithubIcon className="w-3 h-3" />
                 <span>github.com/JamesLuceres</span>
@@ -716,6 +709,7 @@ function App() {
                     <ParallaxPreview
                       src={PROJECTS[0].image}
                       alt={PROJECTS[0].title}
+                      label={`Open screens and details for ${PROJECTS[0].title}`}
                       onClick={() => setActiveProject(PROJECTS[0])}
                       badgeText="6 Screens • Click to preview"
                       overlayText="Click to inspect 6 screens & architecture"
@@ -760,6 +754,7 @@ function App() {
                     <ParallaxPreview
                       src={PROJECTS[1].image}
                       alt={PROJECTS[1].title}
+                      label={`Open details for ${PROJECTS[1].title}`}
                       onClick={() => setActiveProject(PROJECTS[1])}
                       className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -821,6 +816,7 @@ function App() {
                     <ParallaxPreview
                       src={PROJECTS[2].image}
                       alt={PROJECTS[2].title}
+                      label={`Open details for ${PROJECTS[2].title}`}
                       onClick={() => setActiveProject(PROJECTS[2])}
                       className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -904,6 +900,7 @@ function App() {
                     <ParallaxPreview
                       src={PROJECTS[3].image}
                       alt={PROJECTS[3].title}
+                      label={`Open details for ${PROJECTS[3].title}`}
                       onClick={() => setActiveProject(PROJECTS[3])}
                       className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -914,10 +911,10 @@ function App() {
           </section>
 
           {/* DISCIPLINES SECTION */}
-          <section id="competencies" className="scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
+          <section id="competencies" className="scroll-mt-36 md:scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
             {/* Technical Header Line */}
             <div className="flex items-center justify-between border-b border-[#D6D4CD] pb-3 mb-6">
-              <div className="flex items-center gap-2 font-mono-code text-xs text-[#888888] uppercase tracking-wider">
+              <div className="flex items-center gap-2 font-mono-code text-xs text-[#666666] uppercase tracking-wider">
                 <span className="text-[#015870]">///</span>
                 <span>Section 02</span>
                 <span className="text-[#CCCCCC]">—</span>
@@ -935,7 +932,7 @@ function App() {
                 and production engineering.
               </h2>
               <p className="text-sm md:text-base text-[#666666]">
-                Hands-on expertise across backend architectures, smart contracts, real-time communications, and neural network pipelines.
+                Hands-on expertise across voice AI and automation, backend architectures, and neural network pipelines.
               </p>
             </div>
 
@@ -944,20 +941,20 @@ function App() {
               whileInView="visible"
               viewport={{ once: true, amount: 0.18 }}
               variants={staggerContainer}
-              className="grid grid-cols-1 md:grid-cols-3 gap-6"
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-y-0"
             >
               {COMPETENCIES.map((comp, idx) => (
-                <motion.div 
+                <motion.div
                   key={idx}
                   variants={staggerItem}
-                  className="border border-[#D6D4CD] rounded-3xl bg-white p-8 shadow-kiln flex flex-col justify-between hover:border-[#CCCCCC] transition-colors"
+                  className="border border-[#D6D4CD] rounded-3xl bg-white p-8 shadow-kiln flex flex-col md:grid md:grid-rows-subgrid md:row-span-5 md:gap-0 hover:border-[#CCCCCC] transition-colors"
                 >
-                  <div>
+                    {/* Each child below is one shared row, so titles, descriptions and lists line up across cards */}
                     <div className="flex items-center justify-between mb-6">
                       <span className="w-10 h-10 rounded-2xl bg-[#F7F7F5] border border-[#D6D4CD] flex items-center justify-center">
                         {comp.icon}
                       </span>
-                      <span className="font-mono-code text-xs text-[#999999]">{comp.num}</span>
+                      <span className="font-mono-code text-xs text-[#666666]">{comp.num}</span>
                     </div>
 
                     <h3 className="font-display font-bold text-xl text-[#111111] mb-2">
@@ -975,10 +972,9 @@ function App() {
                         </div>
                       ))}
                     </div>
-                  </div>
 
                   <div className="pt-8 mt-6 border-t border-[#EEEEEE]/50">
-                    <span className="font-mono-code text-[11px] text-[#888888]">Verified Capability</span>
+                    <span className="font-mono-code text-[11px] text-[#666666]">Verified Capability</span>
                   </div>
                 </motion.div>
               ))}
@@ -999,7 +995,7 @@ function App() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6 font-mono-code text-xs">
                 <div className="space-y-2">
-                  <span className="text-[10px] text-[#888888] uppercase block tracking-wider">Languages</span>
+                  <span className="text-[10px] text-[#666666] uppercase block tracking-wider">Languages</span>
                   <div className="text-[#111111] space-y-1">
                     <div>Python</div>
                     <div>JavaScript (ES6+)</div>
@@ -1009,7 +1005,7 @@ function App() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[10px] text-[#888888] uppercase block tracking-wider">Web Frameworks</span>
+                  <span className="text-[10px] text-[#666666] uppercase block tracking-wider">Web Frameworks</span>
                   <div className="text-[#111111] space-y-1">
                     <div>Django & DRF</div>
                     <div>Django Channels (Sockets)</div>
@@ -1019,7 +1015,7 @@ function App() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[10px] text-[#888888] uppercase block tracking-wider">Databases & Tools</span>
+                  <span className="text-[10px] text-[#666666] uppercase block tracking-wider">Databases & Tools</span>
                   <div className="text-[#111111] space-y-1">
                     <div>PostgreSQL • SQLite</div>
                     <div>Docker • Postman</div>
@@ -1029,7 +1025,7 @@ function App() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[10px] text-[#888888] uppercase block tracking-wider">AI & Data Science</span>
+                  <span className="text-[10px] text-[#666666] uppercase block tracking-wider">AI & Data Science</span>
                   <div className="text-[#111111] space-y-1">
                     <div>PyTorch • TensorFlow</div>
                     <div>Computer Vision / CNN</div>
@@ -1043,10 +1039,10 @@ function App() {
           </section>
 
           {/* ABOUT SECTION (Tactile Editorial Bento Card) */}
-          <section id="about" className="scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
+          <section id="about" className="scroll-mt-36 md:scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
             {/* Technical Header Line */}
             <div className="flex items-center justify-between border-b border-[#D6D4CD] pb-3 mb-6">
-              <div className="flex items-center gap-2 font-mono-code text-xs text-[#888888] uppercase tracking-wider">
+              <div className="flex items-center gap-2 font-mono-code text-xs text-[#666666] uppercase tracking-wider">
                 <span className="text-[#015870]">///</span>
                 <span>Section 03</span>
                 <span className="text-[#CCCCCC]">—</span>
@@ -1072,27 +1068,18 @@ function App() {
                     <span className="italic font-medium text-[#015870]">production</span>.
                   </h2>
 
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-5 rounded-2xl bg-white/80 border border-[#D6D4CD] shadow-sm">
-                    <img
-                      src={profileImg}
-                      alt="Vall James Luceres"
-                      className="w-20 h-24 rounded-xl object-cover object-top border border-[#DDD9CE] shadow-sm flex-shrink-0"
-                    />
+                  <div className="p-5 rounded-2xl bg-white/80 border border-[#D6D4CD] shadow-sm">
                     <div className="w-full space-y-2 text-xs font-mono-code text-[#555555]">
-                      <div className="flex justify-between">
-                        <span className="text-[#888888]">Current Role:</span>
-                        <span className="font-semibold text-[#015870]">Solutions Engineer</span>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#666666]">Location:</span>
+                        <span className="font-semibold text-[#111111]">Tacloban City, Leyte, PH</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#888888]">Company:</span>
-                        <span className="font-semibold text-[#111111]">BrainCX AI (Present)</span>
+                        <span className="text-[#666666]">Degree:</span>
+                        <span className="font-semibold text-[#111111]">BSCS • UP Tacloban ’26</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#888888]">Degree:</span>
-                        <span className="font-semibold text-[#111111]">BS CS • UP Tacloban ’26</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#888888]">Certification:</span>
+                        <span className="text-[#666666]">Certification:</span>
                         <span className="font-semibold text-[#111111]">Google AI Professional</span>
                       </div>
                     </div>
@@ -1116,7 +1103,7 @@ function App() {
 
                 <div className="lg:col-span-7 space-y-5 text-sm sm:text-base text-[#444444] leading-relaxed">
                   <p>
-                    I am an <span className="font-semibold text-[#111111]">Associate Solutions Engineer at BrainCX AI</span> (Oct 2026 – Present) and a Computer Science graduate from the University of the Philippines Tacloban College. My work centers on engineering conversational AI solutions and dependable full-stack software architectures—ranging from high-concurrency real-time WebSocket systems and on-chain decentralized smart contracts, to normalized database engines and quantitative deep learning models.
+                    I am an <span className="font-semibold text-[#111111]">Associate Solutions Engineer at BrainCX AI</span> (Oct 2026 – Present) and a Computer Science graduate from the University of the Philippines Tacloban College. My work centers on building voice AI agents, the automations that connect them to real tools, and the prompts that shape how they talk. Behind that is a full-stack foundation: real-time WebSocket systems, normalized database design, and deep learning models.
                   </p>
                   <p>
                     As a freelance full-stack engineer, I architected and shipped the <span className="font-semibold text-[#111111]">Nichole Agrivet POS & Inventory Management System</span> across web and standalone Android tablets (Capacitor APK), solving retail operational challenges in dual-unit stock conversion and credit ledger tracking. Previously, during my software engineering internship at SciBiz Informatics, I engineered CashScript smart contracts on Bitcoin Cash to govern token-gated communication and satoshi micro-payments, coupled with high-concurrency Django Channels WebSocket engines.
@@ -1160,18 +1147,15 @@ function App() {
           </section>
 
           {/* CONTACT / CTA SECTION */}
-          <section id="contact" className="scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
+          <section id="contact" className="scroll-mt-36 md:scroll-mt-28 border-t border-[#D6D4CD] pt-8 md:pt-10">
             {/* Technical Header Line */}
             <div className="flex items-center justify-between border-b border-[#D6D4CD] pb-3 mb-6">
-              <div className="flex items-center gap-2 font-mono-code text-xs text-[#888888] uppercase tracking-wider">
+              <div className="flex items-center gap-2 font-mono-code text-xs text-[#666666] uppercase tracking-wider">
                 <span className="text-[#015870]">///</span>
                 <span>Section 04</span>
                 <span className="text-[#CCCCCC]">—</span>
                 <span>Contact & Communication</span>
               </div>
-              <span className="font-mono-code text-[11px] text-emerald-700 bg-emerald-100/70 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
-                ● ASSOCIATE SOLUTIONS ENGINEER @ BRAINCX AI
-              </span>
             </div>
 
             <motion.div
@@ -1256,10 +1240,10 @@ function App() {
             <div className="flex items-center gap-3">
               <span className="font-display font-bold text-[#111111]">Vall James P. Luceres</span>
               <span className="text-[#CCCCCC]">/</span>
-              <span className="font-mono-code">Associate Solutions Engineer @ BrainCX AI</span>
+              <span className="font-mono-code">Full-Stack AI Engineer</span>
             </div>
 
-            <div className="font-mono-code text-[11px] text-[#888888] flex items-center gap-4">
+            <div className="font-mono-code text-[11px] text-[#666666] flex items-center gap-4">
               <span>BS Computer Science, UP Tacloban</span>
               <span>•</span>
               <span>Built with React 19 & Tailwind CSS</span>
@@ -1293,6 +1277,10 @@ function App() {
 
             {/* Modal Dialog */}
             <motion.div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="project-dialog-title"
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -1301,6 +1289,7 @@ function App() {
             >
               {/* Close Button */}
               <button
+                ref={closeBtnRef}
                 onClick={() => setActiveProject(null)}
                 className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[#F7F7F5] hover:bg-[#EEEEEE] border border-[#D6D4CD] flex items-center justify-center text-[#555555] hover:text-[#111111] transition-colors"
                 aria-label="Close modal"
@@ -1320,7 +1309,7 @@ function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-display font-bold text-2xl sm:text-3xl text-[#111111] mb-2">
+                  <h3 id="project-dialog-title" className="font-display font-bold text-2xl sm:text-3xl text-[#111111] mb-2 pr-10">
                     {activeProject.title}
                   </h3>
                   <p className="text-sm text-[#555555] leading-relaxed">
@@ -1342,6 +1331,8 @@ function App() {
                       {activeProject.gallery.map((item, idx) => (
                         <button
                           key={idx}
+                          type="button"
+                          aria-pressed={activeGalleryIdx === idx}
                           onClick={() => setActiveGalleryIdx(idx)}
                           className={`px-3 py-1.5 rounded-full text-[11px] font-mono-code whitespace-nowrap transition-all border ${
                             activeGalleryIdx === idx
@@ -1376,7 +1367,7 @@ function App() {
                   <div className="grid grid-cols-3 gap-3 border-t border-[#EEEEEE] pt-6">
                     {activeProject.stats.map((s, idx) => (
                       <div key={idx} className="p-3 rounded-xl bg-[#F7F7F5] border border-[#D6D4CD] text-center">
-                        <div className="font-mono-code text-[10px] text-[#888888] uppercase tracking-wider mb-1">{s.label}</div>
+                        <div className="font-mono-code text-[10px] text-[#666666] uppercase tracking-wider mb-1">{s.label}</div>
                         <div className="font-display font-bold text-xs sm:text-sm text-[#111111]">{s.val}</div>
                       </div>
                     ))}
@@ -1418,6 +1409,7 @@ function App() {
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
 

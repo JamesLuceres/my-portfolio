@@ -50,6 +50,7 @@ h1, h2, h3, h4, h5, h6 {
   background-size: 24px 24px;
 }
 
+
 /* Tactile Kiln paper shadow with crisp bottom border definition */
 .shadow-kiln {
   box-shadow: 
@@ -67,6 +68,20 @@ h1, h2, h3, h4, h5, h6 {
     0 12px 28px -4px rgba(0, 0, 0, 0.09), 
     0 4px 10px -2px rgba(0, 0, 0, 0.05),
     0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+/* Honor the OS "reduce motion" setting for CSS animations and transitions */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 ::selection {
