@@ -12,5 +12,17 @@
   <body class="bg-[#F7F7F5] text-[#111111] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- BrainCX voice AI widget -->
+    <script type="text/javascript">
+      var BrainCXWidget=window.BrainCXWidget||{_q:[]};
+      ['open','close','toggle','minimize','pip','startCall'].forEach(function(m){BrainCXWidget[m]=BrainCXWidget[m]||function(){BrainCXWidget._q.push(m);};});
+      (function(){
+        var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+        s1.async=true;
+        s1.src='https://app.braincxai.com/braincx-widget.js?agent=f424125a-8ea7-435c-a7f3-a5e96dc5de9d&cobrowse=1';
+        s1.charset='UTF-8';
+        s0.parentNode.insertBefore(s1,s0);
+      })();
+    </script>
   </body>
 </html>
