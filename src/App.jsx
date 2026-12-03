@@ -1235,19 +1235,8 @@ function App() {
               <span className="font-mono-code">Full-Stack AI Engineer</span>
             </div>
 
-            <div className="font-mono-code text-[11px] text-[#666666] flex items-center gap-4">
-              <span>Computer Science, UP Tacloban</span>
-              <span>•</span>
-              <span>Built with React 19 & Tailwind CSS</span>
-              <span>•</span>
-              <span>All Rights Reserved © 2026</span>
-            </div>
-
-            <div className="flex items-center gap-6 font-medium text-[#444444]">
-              <a href="#work" className="hover:text-[#111111] transition-colors">Work</a>
-              <a href="#competencies" className="hover:text-[#111111] transition-colors">Disciplines</a>
-              <a href="#about" className="hover:text-[#111111] transition-colors">About</a>
-              <a href="mailto:james.luceres@gmail.com" className="hover:text-[#111111] transition-colors">Email</a>
+            <div className="font-mono-code text-[11px] text-[#666666]">
+              All Rights Reserved © 2026
             </div>
           </div>
         </footer>
